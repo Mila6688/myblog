@@ -24,6 +24,8 @@ public class HelloController {
         BlogMe blogMe = new BlogMe();
         blogMe.name = "Mila";
         blogMe.age = 19;
+        blogMe.hobby = "walking";
+        blogMe.favorColor = "blue";
         return blogMe;
     }
 
