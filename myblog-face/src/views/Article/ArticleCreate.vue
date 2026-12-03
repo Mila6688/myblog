@@ -1,7 +1,7 @@
 <script setup>
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { postData } from '../http.js'
+import { postData } from '../../http.js'
 
 const router = useRouter()
 const title = ref('')
@@ -20,7 +20,7 @@ async function onSubmit() {
   try {
     await postData('/articles', { title: title.value, content: content.value })
     success.value = '发布成功'
-    setTimeout(() => router.push('/'), 800)
+    setTimeout(() => router.push('/article/list'), 800)
   } catch (e) {
     error.value = e.message
   } finally {
@@ -47,7 +47,7 @@ async function onSubmit() {
         <button type="submit" :disabled="loading">
           {{ loading ? '发布中...' : '发布' }}
         </button>
-        <RouterLink to="/" class="cancel">返回列表</RouterLink>
+        <RouterLink to="/article/list" class="cancel">返回列表</RouterLink>
       </div>
 
       <p v-if="error" class="msg msg-error">{{ error }}</p>

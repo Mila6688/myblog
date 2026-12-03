@@ -1,16 +1,24 @@
 import { createRouter, createWebHistory } from 'vue-router'
-import ArticleList from './views/ArticleList.vue'
-import ArticleDetail from './views/ArticleDetail.vue'
-import ArticleCreate from './views/ArticleCreate.vue'   // ★ 新
-import ArticleEdit from './views/ArticleEdit.vue'       // ★ 新
+// ===== 新增：导入Home =====
+import Home from './views/Home.vue'
+import LayoutWithNav from './views/LayoutWithNav.vue'
+import ArticleList from './views/Article/ArticleList.vue'
+import ArticleDetail from './views/Article/ArticleDetail.vue'
+import ArticleCreate from './views/Article/ArticleCreate.vue'   // ★ 新
+import ArticleEdit from './views/Article/ArticleEdit.vue'       // ★ 新
 
 
 export default createRouter({
     history: createWebHistory(),
     routes: [
-        { path: '/', component: ArticleList },                    // 列表 = 首页
-        { path: '/articles/:id', component: ArticleDetail },      // 详情,带 :id 参数
-        { path: '/new', component: ArticleCreate },
-        { path: '/articles/:id/edit', component: ArticleEdit },
-    ],
+        { path: '/', component: Home },
+        { path: '/', component: LayoutWithNav,
+            children: [
+                { path: 'article/list', component: ArticleList },
+                { path: 'articles/:id', component: ArticleDetail },
+                { path: 'new', component: ArticleCreate },
+                { path: 'articles/:id/edit', component: ArticleEdit },
+            ]
+        }
+    ]
 })
