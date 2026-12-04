@@ -6,6 +6,10 @@ import ArticleDetail from './views/Article/ArticleDetail.vue'
 import ArticleCreate from './views/Article/ArticleCreate.vue'
 import ArticleEdit from './views/Article/ArticleEdit.vue'
 import MessageList from './views/Message/MessageList.vue'
+import ExperienceList from './views/Experience/ExperienceList.vue'      // ★新增
+import ExperienceDetail from './views/Experience/ExperienceDetail.vue'  // ★新增
+import ExperienceForm from './views/Experience/ExperienceForm.vue'      // ★新增
+
 
 export default createRouter({
     history: createWebHistory(),
@@ -21,7 +25,14 @@ export default createRouter({
                 { path: 'articles/:id', component: ArticleDetail },
                 { path: 'new', component: ArticleCreate },
                 { path: 'articles/:id/edit', component: ArticleEdit },
-                { path: 'message', component: MessageList }
+                { path: 'message', component: MessageList },
+                { path: 'message', component: MessageList },
+                // ★新增：岁月足迹（顺序很重要，带 new 和 :id/edit 的放前面）
+                { path: 'experience', component: ExperienceList },
+                { path: 'experience/new', component: ExperienceForm },
+                { path: 'experience/:id/edit', component: ExperienceForm },
+                { path: 'experience/:id', component: ExperienceDetail }
+
             ]
         }
     ]

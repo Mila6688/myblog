@@ -3,7 +3,7 @@
  */
 
 // 删掉Week09遗留的getJson整套（原生fetch已经被axios桥替代）
-import { getData, postData, http } from './http.js'
+import { getData, postData, putData, deleteData, http } from './http.js'   // ★改了：加了 putData, deleteData
 
 // ==================== Week10标准电线：文章（遵守Result饭盒契约） ====================
 export async function fetchArticles() {
@@ -43,4 +43,24 @@ export async function createMessage(msg) {
  */
 export async function deleteMessage(id) {
     await http.delete(`/messages/${id}`)
+}
+
+// ==================== 岁月足迹：走 Result 契约，直接用桥的四个函数 ====================
+export async function fetchExperiences(sort = 'desc') {
+    return getData('/experiences', { params: { sort } })   // ★ getData 第二个参数就是 config
+}
+export async function fetchExperience(id) {
+    return getData(`/experiences/${id}`)
+}
+export async function fetchCategories() {
+    return getData('/experiences/categories')
+}
+export async function createExperience(data) {
+    return postData('/experiences', data)
+}
+export async function updateExperience(id, data) {
+    return putData(`/experiences/${id}`, data)
+}
+export async function deleteExperience(id) {
+    return deleteData(`/experiences/${id}`)
 }

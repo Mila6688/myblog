@@ -2,10 +2,12 @@
   <div class="app-shell">
     <header class="app-nav">
       <h1>MyBlog</h1>
-      <nav>
-        <RouterLink to="/article/list">文章</RouterLink>
-        <RouterLink to="/message">留言</RouterLink>
-      </nav>
+            <nav>
+              <RouterLink to="/article/list">文章</RouterLink>
+              <RouterLink to="/message">留言</RouterLink>                    <!-- ★顺手修掉原来的空格 -->
+              <RouterLink to="/experience">岁月足迹</RouterLink>              <!-- ★新增 -->
+            </nav>
+
     </header>
     <main>
       <RouterView />
