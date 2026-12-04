@@ -4,12 +4,7 @@ import com.myblog.model.Message;
 import com.myblog.model.MessageRequest;
 import com.myblog.service.MessageService;
 import org.springframework.http.HttpStatus;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.RequestBody;
-import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.bind.annotation.*;
 import org.springframework.web.server.ResponseStatusException;
 
 import java.util.ArrayList;
@@ -45,8 +40,13 @@ public class MessageController {
      * required = false is the soul: it allows the parameter to be absent.
      */
     @GetMapping("/messages")
-    public List<Message> list(@RequestParam(name = "keyword", required = false) String keyword){
-        List<Message> all = messageService.list();
+    public List<Message> list(
+            @RequestParam(name = "keyword", required = false) String keyword,
+            @RequestParam(name = "sort", required = false, defaultValue = "desc") String sort) {  // ★新增:sort 参数
+
+        List<Message> all = messageService.list(sort);   // ★改了:把 sort 传给 Service
+
+        // 下面原来的 keyword 过滤循环全部保持不动……
 
         // No parameter: return everything as-is
         if (keyword == null) {
@@ -79,4 +79,16 @@ public class MessageController {
                         HttpStatus.NOT_FOUND,
                         "message not found: id=" + id));
     }
+
+    // ★新增:Delete one message by id.
+    // DELETE /messages/{id} —— 和 getOne 同一条规矩:找不到就 404,不装看不见。
+    @DeleteMapping("/messages/{id}")
+    public void delete(@PathVariable Long id) {
+        if (!messageService.deleteById(id)) {
+            throw new ResponseStatusException(
+                    HttpStatus.NOT_FOUND,
+                    "message not found: id=" + id);
+        }
+    }
+
 }

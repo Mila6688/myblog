@@ -43,12 +43,32 @@ public class MessageService {
         return messageRepository.save(message);
     }
 
-    public List<Message> list() {
-        return messageRepository.findAll();
+    // ★改了:加了 sort 参数,按 createdAt 排序
+    public List<Message> list(String sort) {
+        List<Message> all = messageRepository.findAll();
+
+        // ★新增:asc = 最旧在上;其余情况(包括 desc 和默认) = 最新在上
+        all.sort((a, b) -> {
+            if (a.getCreatedAt() == null && b.getCreatedAt() == null) return 0;
+            if (a.getCreatedAt() == null) return 1;
+            if (b.getCreatedAt() == null) return -1;
+            return "asc".equals(sort)
+                    ? a.getCreatedAt().compareTo(b.getCreatedAt())    // 旧的排前面
+                    : b.getCreatedAt().compareTo(a.getCreatedAt());   // 新的排前面
+        });
+
+        return all;
     }
+
 
     /** Honest return type: the message may or may not exist. */
     public Optional<Message> findById(Long id) {
         return messageRepository.findById(id);
+    }
+
+    // ★新增:删除一条留言。没有额外业务规则,只转交仓库;
+    // 返回 boolean 让 Controller 有机会把"删了个不存在的 id"翻译成 404。
+    public boolean deleteById(Long id) {
+        return messageRepository.deleteById(id);
     }
 }

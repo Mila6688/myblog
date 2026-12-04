@@ -20,5 +20,8 @@ public interface MessageRepository {
 
     /** Find one message by id; empty box if not found. */
     Optional<Message> findById(Long id);
+
+    /** ★新增:按 id 删除一条留言;真的删掉了返回 true,id 不存在返回 false。 */
+    boolean deleteById(Long id);
 }
 

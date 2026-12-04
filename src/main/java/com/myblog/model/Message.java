@@ -1,6 +1,9 @@
 package com.myblog.model;
 
 import java.time.LocalDateTime;
+import com.baomidou.mybatisplus.annotation.IdType;   // ★新增
+import com.baomidou.mybatisplus.annotation.TableId;  // ★新增
+
 
 /**
  * The real message living inside MyBlog.
@@ -9,6 +12,7 @@ import java.time.LocalDateTime;
  */
 public class Message {
 
+    @TableId(type = IdType.AUTO)
     private Long id;
     private String content;
     private LocalDateTime createdAt;
