@@ -21,7 +21,9 @@ public class Experience {
     private String category;           // 类别，自由填写
     private String description;        // 描述，可空
     private String linkUrl;            // 跳转链接，可空（对应 link_url）
-    private String photoUrl;           // 二期照片，先预留（对应 photo_url）
+    private String photoUrl;      // 老字段，保留兼容
+    private String photoUrls;     // ★新增：多张照片的JSON数组字符串
+    // 二期照片，先预留（对应 photo_url）
     private String fileUrl;            // 二期文件，先预留（对应 file_url）
     private LocalDateTime createdAt;   // 记录创建时间（对应 created_at）
 
@@ -63,6 +65,9 @@ public class Experience {
 
     public String getPhotoUrl() { return photoUrl; }
     public void setPhotoUrl(String photoUrl) { this.photoUrl = photoUrl; }
+
+    public String getPhotoUrls() { return photoUrls; }
+    public void setPhotoUrls(String photoUrls) { this.photoUrls = photoUrls; }
 
     public String getFileUrl() { return fileUrl; }
     public void setFileUrl(String fileUrl) { this.fileUrl = fileUrl; }

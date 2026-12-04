@@ -11,4 +11,8 @@ public class ExperienceRequest {
     public String category;            // 类别（必填，自由填写）
     public String description;         // 描述，可空
     public String linkUrl;             // 链接，可空
+
+
+    public String photoUrl;       // 老字段
+    public String photoUrls;      // ★新增：多张照片的JSON数组字符串
 }

@@ -56,6 +56,9 @@ public class ExperienceService {
         e.setCategory(request.category);
         e.setDescription(request.description);
         e.setLinkUrl(request.linkUrl);
+        e.setPhotoUrl(request.photoUrl);
+        e.setPhotoUrls(request.photoUrls);   // ★新增
+
         experienceRepository.update(e);
         return true;
     }
@@ -81,7 +84,11 @@ public class ExperienceService {
     }
 
     private Experience toEntity(ExperienceRequest request) {
-        return new Experience(request.year, request.happenedDate, request.title,
+        Experience e = new Experience(request.year, request.happenedDate, request.title,
                 request.category, request.description, request.linkUrl);
+        e.setPhotoUrl(request.photoUrl);
+        e.setPhotoUrls(request.photoUrls);   // ★新增
+        return e;
     }
+
 }

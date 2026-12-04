@@ -4,12 +4,11 @@ import { useRouter } from 'vue-router'
 import { fetchExperiences } from '../../api.js'
 
 const router = useRouter()
-const sort = ref('desc')        // 默认：最新在前（近→远）
-const grouped = ref([])         // [{ year: 2025, items: [...] }, ...]
+const sort = ref('desc')
+const grouped = ref([])
 const loading = ref(true)
 const error = ref('')
 
-// 按年份分组：后端已排好序（年 + 年内日期），这里按出现顺序收集年份即可
 function groupByYear(list) {
   const groups = []
   for (const exp of list) {
@@ -26,7 +25,7 @@ async function loadExperiences() {
   try {
     const list = await fetchExperiences(sort.value)
     grouped.value = groupByYear(list)
-    sessionStorage.setItem('expSort', sort.value)   // ★记住排序方式
+    sessionStorage.setItem('expSort', sort.value)
   } catch (e) {
     error.value = e.message
   } finally {
@@ -35,16 +34,27 @@ async function loadExperiences() {
 }
 
 function openDetail(exp) {
-  sessionStorage.setItem('expScroll', String(window.scrollY))   // ★记住滚动位置
+  sessionStorage.setItem('expScroll', String(window.scrollY))
   router.push(`/experience/${exp.id}`)
 }
 
+function coverOf(exp) {
+  if (exp.photoUrls) {
+    try {
+      const arr = JSON.parse(exp.photoUrls)
+      if (arr.length) return arr[0]   // 第一张当封面
+    } catch (e) {}
+  }
+  return exp.photoUrl || ''           // 兼容老数据
+}
+
+
 onMounted(async () => {
   const saved = sessionStorage.getItem('expSort')
-  if (saved === 'asc' || saved === 'desc') sort.value = saved   // 恢复排序
+  if (saved === 'asc' || saved === 'desc') sort.value = saved
   await loadExperiences()
   const y = Number(sessionStorage.getItem('expScroll') || 0)
-  if (y > 0) window.scrollTo(0, y)                              // 恢复滚动位置
+  if (y > 0) window.scrollTo(0, y)
 })
 </script>
 
@@ -67,18 +77,26 @@ onMounted(async () => {
 
     <div v-else class="timeline">
       <section v-for="group in grouped" :key="group.year" class="year-block">
-        <!-- 圆点 + 年份标题 -->
         <div class="year-marker">
           <span class="dot"></span>
           <h3 class="year-label">{{ group.year }}</h3>
         </div>
-        <!-- 卡片网格（参考图的样子） -->
         <div class="year-cards">
           <article v-for="exp in group.items" :key="exp.id" class="exp-card" @click="openDetail(exp)">
-            <div class="date">{{ exp.happenedDate || '仅年份' }}</div>
-            <h4 class="title">{{ exp.title }}</h4>
-            <span class="category">#{{ exp.category }}</span>
-            <p class="desc">{{ exp.description || '（暂无描述）' }}</p>
+
+            <div v-if="coverOf(exp)" class="card-photo">
+              <img :src="coverOf(exp)" :alt="exp.title" />
+            </div>
+
+
+            <!-- ★改了：下面文字部分包一层，方便加内边距 -->
+            <div class="card-body">
+              <div class="date">{{ exp.happenedDate || '仅年份' }}</div>
+              <h4 class="title">{{ exp.title }}</h4>
+              <span class="category">#{{ exp.category }}</span>
+              <p class="desc">{{ exp.description || '（暂无描述）' }}</p>
+            </div>
+
           </article>
         </div>
       </section>
@@ -100,8 +118,14 @@ onMounted(async () => {
 .dot { position: absolute; left: -28px; top: 7px; width: 12px; height: 12px; border-radius: 50%; background: #fff; border: 2px solid #2563eb; }
 .year-label { margin: 0; font-size: 20px; color: #2563eb; }
 .year-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 12px; }
-.exp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; cursor: pointer; transition: box-shadow .2s, transform .2s; }
+
+/* ★改了：卡片改成 overflow:hidden 让照片贴边，padding 移到 card-body 里 */
+.exp-card { background: #fff; border: 1px solid #e5e7eb; border-radius: 12px; overflow: hidden;
+            cursor: pointer; transition: box-shadow .2s, transform .2s; }
 .exp-card:hover { box-shadow: 0 4px 16px rgba(0,0,0,.08); transform: translateY(-2px); }
+.card-photo { width: 100%; height: 150px; overflow: hidden; }              /* ★新增 */
+.card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }  /* ★新增：裁剪填满 */
+.card-body { padding: 14px; }                                              /* ★新增 */
 .date { font-size: 12px; color: #888; margin-bottom: 6px; }
 .title { margin: 0 0 6px; font-size: 16px; }
 .category { display: inline-block; font-size: 12px; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 999px; margin-bottom: 8px; }
