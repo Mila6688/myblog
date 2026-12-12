@@ -29,7 +29,11 @@ onMounted(async () => {
 
 onUnmounted(() => window.removeEventListener('keydown', onKeydown))
 
-function goBack() { router.push('/experience') }
+function goBack() {
+  sessionStorage.setItem('skipIntro', '1')   // ★新增：告诉列表页"我是返回，别播动画"
+  router.push('/experience')
+}
+
 function goEdit() { router.push(`/experience/${exp.value.id}/edit`) }
 
 // ★新增：灯箱控制
