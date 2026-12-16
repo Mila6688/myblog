@@ -1,9 +1,9 @@
 <script setup>
     // ===== W10 原样,一根汗毛不动(Task 3.2 铁律)=====
-    import { ref, onMounted } from 'vue'
+    import { ref, onMounted, onUnmounted } from 'vue'   // ★ W13: onUnmounted 新增
     import { useRoute } from 'vue-router'
     import { useRouter } from 'vue-router'
-    import { getData, deleteData, http } from '../../http.js'   // ★ W12:末尾加了 http,路径没动
+    import { getData, deleteData, http, API_BASE } from '../../http.js'   // ★ W13: 加了 API_BASE,路径没动
 
     const route = useRoute()
     const router = useRouter()
@@ -18,6 +18,38 @@
     const summary = ref('')
     const summarizing = ref(false)
     const summaryError = ref('')
+
+    // ★ W13 流式消费者:四态 idle / streaming / done / error
+    let es = null
+    const panelText = ref('')          // 流面板的全文(只追加,不替换)
+    const streamState = ref('idle')
+
+    function askSummaryStream() {
+      if (es) es.close()               // 先断旧流 —— 换文章再点不会串台
+      panelText.value = ''
+      summary.value = ''               // W12 老面板清空,两代不同台
+      summaryError.value = ''
+      streamState.value = 'streaming'
+
+      es = new EventSource(
+        `${API_BASE}/ai/articles/summarize/stream?articleId=${route.params.id}`)
+
+      es.onmessage = (e) => {
+        const msg = JSON.parse(e.data)
+        if (msg.done) {
+          es.close()
+          streamState.value = 'done'          // 停光标,亮"已完成"
+          return
+        }
+        panelText.value += msg.text || ''     // ★ 本周的灵魂运算符:+=(追加,不是赋值!)
+      }
+      es.onerror = () => {
+        es.close()                            // 不 close 会 EventSource 自动重连,僵尸循环
+        streamState.value = 'error'           // 部分文本留在 panelText 里 —— 藏起来就是说谎
+      }
+    }
+
+    onUnmounted(() => { if (es) es.close() }) // 离开页面掐掉流,不留僵尸连接
 
     async function remove() {
       if (!confirm('确定删除这篇文章?此操作不可撤销。')) return
@@ -43,17 +75,17 @@
       }
     })
 
-    // ★ W12 新增:AI 起草,人拍板
+    // ★ W12 新增:AI 起草,人拍板(旧版·一次性,保留当退路)
     async function askSummary() {
       summary.value = ''; summaryError.value = ''; summarizing.value = true
       try {
         const { data: body } = await http.post('/ai/articles/summarize', {
-          articleId: Number(route.params.id),      // 只送 id,不送正文
+          articleId: Number(route.params.id),
         })
         if (body.code !== 0) throw new Error(body.message || 'AI 请求失败')
         summary.value = body.data.summary
       } catch (e) {
-        summaryError.value = e.message             // 后端说什么就显示什么
+        summaryError.value = e.message
       } finally {
         summarizing.value = false
       }
@@ -78,20 +110,45 @@
        </button>
      </div>
 
-     <!-- ★ W12 新增:AI 建议,放在按钮排之后,不动原来的按钮 -->
+     <!-- ★ W13:AI 面板升级为双按钮 + 流式四态,旧按钮原样保留 -->
      <section class="ai-panel">
        <div class="ai-head">
          <h3>AI 摘要</h3>
-         <button class="btn btn-primary" :disabled="summarizing" @click="askSummary">
-           {{ summarizing ? 'AI 思考中...' : '生成 AI 摘要' }}
-         </button>
+         <div class="ai-btns">
+           <button class="btn btn-primary" :disabled="streamState === 'streaming'"
+                   @click="askSummaryStream">
+             {{ streamState === 'streaming' ? 'AI 正在思考…' : '流式生成摘要' }}
+           </button>
+           <button class="btn btn-ghost" :disabled="summarizing" @click="askSummary">
+             {{ summarizing ? '生成中…' : '旧版·一次性' }}
+           </button>
+         </div>
        </div>
+
+       <!-- W12 老路(对照组/退路):error / loading / suggestion 原样 -->
        <p v-if="summaryError" class="msg msg-error">{{ summaryError }}</p>
-       <p v-else-if="summarizing" class="ai-loading">大脑正在读这篇文章...</p>
+       <p v-else-if="summarizing" class="ai-loading">大脑正在读这篇文章…</p>
        <div v-else-if="summary" class="ai-suggestion">
          <span class="ai-tag">建议 —— 请对照原文核验后再采用</span>
          <p class="ai-text">{{ summary }}</p>
        </div>
+
+       <!-- ★ W13 流式面板:四态分明 -->
+       <div v-if="streamState === 'streaming'" class="ai-stream">
+         <span class="ai-tag">建议 —— 生成中</span>
+         <p class="ai-text">{{ panelText }}<span class="cursor">▌</span></p>
+       </div>
+       <div v-else-if="streamState === 'done'" class="ai-stream">
+         <span class="ai-tag tag-green">✓ 已完成 —— 请对照原文核验后再采用</span>
+         <p class="ai-text">{{ panelText }}</p>
+       </div>
+       <div v-else-if="streamState === 'error'" class="ai-stream">
+         <span class="ai-tag tag-red">⚠ 已到达的部分,未完成</span>
+         <p class="ai-text">{{ panelText }}</p>
+         <p class="msg msg-error">连接中断 —— 摘要没生成完整,可重试</p>
+         <button class="btn btn-primary btn-sm" @click="askSummaryStream">重试</button>
+       </div>
+       <!-- idle:什么都不显示 -->
      </section>
    </article>
   </div>
@@ -148,4 +205,15 @@
     .ai-tag { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
               background: #fef3c7; color: #92400e; }
     .ai-text { margin: 8px 0 0; line-height: 1.7; white-space: pre-wrap; color: #374151; }
+
+    /* ★ W13 追加:按钮组 + 流式四态 + 三色标签 */
+    .ai-btns { display: flex; gap: 8px; }
+    .btn-ghost { color: #374151; background: transparent; border: 1px solid #d1d5db; }
+    .btn-ghost:hover { background: #f3f4f6; }
+    .btn-sm { padding: 5px 12px; font-size: 13px; margin-top: 8px; }
+    .ai-stream { margin-top: 10px; }
+    .tag-green { background: #dcfce7; color: #166534; }
+    .tag-red   { background: #fee2e2; color: #991b1b; }
+    .cursor { display: inline-block; color: #2563eb; animation: blink 1s steps(1) infinite; }
+    @keyframes blink { 50% { opacity: 0; } }
 </style>
