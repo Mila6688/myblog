@@ -9,7 +9,7 @@ const grouped = ref([])
 const loading = ref(true)
 const error = ref('')
 
-// ★ 年份跳转（不是筛选）：选中后滚到那一年，仍可继续上下滑看别的年
+
 const jumpYear = ref('')
 const yearOptions = computed(() => grouped.value.map(g => g.year))
 function jumpToYear() {
@@ -17,16 +17,18 @@ function jumpToYear() {
   if (!y) return
   const el = document.getElementById('year-' + y)
   if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' })
-  setTimeout(() => { jumpYear.value = '' }, 400)   // 复位，方便再选同一年
+  setTimeout(() => { jumpYear.value = '' }, 400)
+
 }
 
-// ★ 动画：只有从 Home 进来（带 playIntro 标记）才播
+
 const playIntro = sessionStorage.getItem('playIntro') === '1'
 sessionStorage.removeItem('playIntro')
-sessionStorage.removeItem('skipIntro')            // 清掉旧标记
+sessionStorage.removeItem('skipIntro')
+
 const introState = ref(playIntro ? 'playing' : 'done')
 
-// 颜文字泡泡
+
 const bubbleTexts = ['(◕ᴗ◕)', '(˶ᵔ ᵕ ᵔ˶)', '(=^･ω･^=)', '(｡•ᴗ•｡)', '◕‿◕', '(๑˃ᴗ˂)ﻭ', '(^･ω･^)']
 const bubbles = Array.from({ length: 30 }, (_, i) => ({
   text: bubbleTexts[i % bubbleTexts.length],
@@ -99,7 +101,7 @@ onMounted(async () => {
     <div class="toolbar">
       <span class="title-bubble">岁月足迹</span>
       <div class="toolbar-right">
-        <!-- ★ 跳转年份 -->
+
         <select v-model="jumpYear" @change="jumpToYear" class="bubble-ctrl bubble-select">
           <option value="">跳转年份</option>
           <option v-for="y in yearOptions" :key="y" :value="String(y)">{{ y }}</option>
@@ -137,7 +139,7 @@ onMounted(async () => {
               <img v-if="coverOf(exp)" :src="coverOf(exp)" :alt="exp.title" />
               <div v-else class="no-photo">🐟</div>
             </div>
-            <!-- ★ 恢复日期/标题/类别，只删掉描述那一块 -->
+
             <div class="card-body">
               <div class="date">{{ exp.happenedDate || '仅年份' }}</div>
               <h4 class="title">{{ exp.title }}</h4>
@@ -204,7 +206,7 @@ onMounted(async () => {
   background-repeat: no-repeat;
   background-position: right 13px center;
 }
-/* ★ 展开后的下拉项也做深蓝白字，别再是丑白的 */
+
 .bubble-select option { color: #fff; background: #0c4a6e; padding: 6px; }
 .add-btn.bubble-ctrl { background-color: rgba(255,255,255,.9); color: #0369a1; font-weight: 700; }
 
@@ -269,7 +271,7 @@ onMounted(async () => {
 .year-marker { position: relative; margin-bottom: 14px; }
 .year-label { margin: 0; font-size: 20px; color: #fff; }
 
-/* 立体小鱼；尾巴用 rotate(180deg) 翻正 */
+
 .dot {
   position: absolute;
   left: -51px;
@@ -293,14 +295,15 @@ onMounted(async () => {
   content: '';
   position: absolute;
   right: -10px; top: 50%;
-  transform: translateY(-50%) rotate(180deg);   /* ★ 尾巴转180° */
+  transform: translateY(-50%) rotate(180deg);
+
   border-left: 10px solid #dceef7;
   border-top: 6px solid transparent;
   border-bottom: 6px solid transparent;
   filter: drop-shadow(1px 1px 1px rgba(0,0,0,.2));
 }
 
-.year-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.year-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 14px; }
 .exp-card {
   background: #fff;
   border: 1px solid #e5e7eb;
@@ -315,7 +318,8 @@ onMounted(async () => {
 }
 @keyframes cardFloat { 0%,100% { transform: translateY(-3px); } 50% { transform: translateY(-9px); } }
 
-.card-photo { width: 100%; height: 90px; overflow: hidden; }
+.card-photo { width: 100%; height: 112px; overflow: hidden; }
+
 .card-photo img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .no-photo {
   width: 100%; height: 100%;
@@ -323,10 +327,10 @@ onMounted(async () => {
   font-size: 30px;
   background: linear-gradient(135deg, #bae6fd, #7dd3fc);
 }
-.card-body { padding: 10px; }
-.date { font-size: 12px; color: #888; margin-bottom: 6px; }
-.title { margin: 0 0 6px; font-size: 14px; }
-.category { display: inline-block; font-size: 12px; color: #2563eb; background: #eff6ff; padding: 2px 8px; border-radius: 999px; }
+.card-body { padding: 8px; }
+.date { font-size: 11px; color: #888; margin-bottom: 5px; }
+.title { margin: 0 0 5px; font-size: 13px; }
+.category { display: inline-block; font-size: 11px; color: #2563eb; background: #eff6ff; padding: 2px 7px; border-radius: 999px; }
 .err { color: #c0392b; }
 
 .bubbles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 0; }

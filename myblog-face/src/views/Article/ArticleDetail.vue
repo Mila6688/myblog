@@ -90,130 +90,180 @@
         summarizing.value = false
       }
     }
+
+          // ===== 阅读字号调节（不碰上面任何原逻辑）=====
+           const fontSize = ref(Number(localStorage.getItem('article-font-size') || 20))
+           function changeFontSize(step) {
+             const next = Math.min(44, Math.max(16, fontSize.value + step))   // 16–44，范围更大
+             fontSize.value = next
+             localStorage.setItem('article-font-size', String(next))
+           }
+
 </script>
 
 <template>
-  <div>
+  <div class="reader-page">
     <p v-if="loading">加载中...</p>
     <p v-else-if="error" style="color: crimson">{{ error }}</p>
     <p v-else-if="!article">文章不存在</p>
 
-   <article v-else>
-     <RouterLink to="/article/list" class="back-link">← 返回文章列表</RouterLink>
-     <h1>{{ article.title }}</h1>
-     <p class="content">{{ article.content }}</p>
+    <article v-else>
+      <RouterLink to="/article/list" class="back-link">← 返回文章列表</RouterLink>
 
-     <div class="actions">
-       <RouterLink class="btn btn-primary" :to="`/articles/${id}/edit`">编辑这篇文章</RouterLink>
-       <button class="btn btn-danger" :disabled="removing" @click="remove">
-         {{ removing ? '删除中...' : '删除这篇文章' }}
-       </button>
-     </div>
+            <header class="article-head">
+              <h1><span class="title-star">✦</span> {{ article.title }} <span class="title-star">✦</span></h1>
+              <div class="golden-rule"></div>
+            </header>
 
-     <!-- ★ W13:AI 面板升级为双按钮 + 流式四态,旧按钮原样保留 -->
-     <section class="ai-panel">
-       <div class="ai-head">
-         <h3>AI 摘要</h3>
-         <div class="ai-btns">
-           <button class="btn btn-primary" :disabled="streamState === 'streaming'"
-                   @click="askSummaryStream">
-             {{ streamState === 'streaming' ? 'AI 正在思考…' : '流式生成摘要' }}
-           </button>
-           <button class="btn btn-ghost" :disabled="summarizing" @click="askSummary">
-             {{ summarizing ? '生成中…' : '旧版·一次性' }}
-           </button>
-         </div>
-       </div>
 
-       <!-- W12 老路(对照组/退路):error / loading / suggestion 原样 -->
-       <p v-if="summaryError" class="msg msg-error">{{ summaryError }}</p>
-       <p v-else-if="summarizing" class="ai-loading">大脑正在读这篇文章…</p>
-       <div v-else-if="summary" class="ai-suggestion">
-         <span class="ai-tag">建议 —— 请对照原文核验后再采用</span>
-         <p class="ai-text">{{ summary }}</p>
-       </div>
+      <!-- ★ 字号调节 -->
+            <div class="reader-toolbar">
+              <span class="reader-label">字号</span>
+              <div class="font-control">
+                <button class="font-btn" @click="changeFontSize(-2)">A−</button>
+                <span class="font-size">{{ fontSize }}</span>
+                <button class="font-btn" @click="changeFontSize(2)">A+</button>
+              </div>
+            </div>
 
-       <!-- ★ W13 流式面板:四态分明 -->
-       <div v-if="streamState === 'streaming'" class="ai-stream">
-         <span class="ai-tag">建议 —— 生成中</span>
-         <p class="ai-text">{{ panelText }}<span class="cursor">▌</span></p>
-       </div>
-       <div v-else-if="streamState === 'done'" class="ai-stream">
-         <span class="ai-tag tag-green">✓ 已完成 —— 请对照原文核验后再采用</span>
-         <p class="ai-text">{{ panelText }}</p>
-       </div>
-       <div v-else-if="streamState === 'error'" class="ai-stream">
-         <span class="ai-tag tag-red">⚠ 已到达的部分,未完成</span>
-         <p class="ai-text">{{ panelText }}</p>
-         <p class="msg msg-error">连接中断 —— 摘要没生成完整,可重试</p>
-         <button class="btn btn-primary btn-sm" @click="askSummaryStream">重试</button>
-       </div>
-       <!-- idle:什么都不显示 -->
-     </section>
-   </article>
+
+      <p class="content" :style="{ fontSize: fontSize + 'px' }">{{ article.content }}</p>
+
+      <div class="actions">
+        <RouterLink class="btn btn-primary" :to="`/articles/${id}/edit`">编辑这篇文章</RouterLink>
+        <button class="btn btn-danger" :disabled="removing" @click="remove">
+          {{ removing ? '删除中...' : '删除这篇文章' }}
+        </button>
+      </div>
+
+      <section class="ai-panel">
+        <div class="ai-head">
+          <h3>AI 摘要</h3>
+          <div class="ai-btns">
+            <button class="btn btn-primary" :disabled="streamState === 'streaming'"
+                    @click="askSummaryStream">
+              {{ streamState === 'streaming' ? 'AI 正在思考…' : '流式生成摘要' }}
+            </button>
+            <button class="btn btn-ghost" :disabled="summarizing" @click="askSummary">
+              {{ summarizing ? '生成中…' : '旧版·一次性' }}
+            </button>
+          </div>
+        </div>
+
+        <p v-if="summaryError" class="msg msg-error">{{ summaryError }}</p>
+        <p v-else-if="summarizing" class="ai-loading">大脑正在读这篇文章…</p>
+        <div v-else-if="summary" class="ai-suggestion">
+          <span class="ai-tag">建议 —— 请对照原文核验后再采用</span>
+          <p class="ai-text">{{ summary }}</p>
+        </div>
+
+        <div v-if="streamState === 'streaming'" class="ai-stream">
+          <span class="ai-tag">建议 —— 生成中</span>
+          <p class="ai-text">{{ panelText }}<span class="cursor">▌</span></p>
+        </div>
+        <div v-else-if="streamState === 'done'" class="ai-stream">
+          <span class="ai-tag tag-green">✓ 已完成 —— 请对照原文核验后再采用</span>
+          <p class="ai-text">{{ panelText }}</p>
+        </div>
+        <div v-else-if="streamState === 'error'" class="ai-stream">
+          <span class="ai-tag tag-red">⚠ 已到达的部分,未完成</span>
+          <p class="ai-text">{{ panelText }}</p>
+          <p class="msg msg-error">连接中断 —— 摘要没生成完整,可重试</p>
+          <button class="btn btn-primary btn-sm" @click="askSummaryStream">重试</button>
+        </div>
+      </section>
+    </article>
   </div>
-
 </template>
 
+
 <style scoped>
-    article {
-      background: #fff;
-      border: 1px solid #e5e7eb;
-      border-radius: 12px;
-      padding: 24px 28px;
-      box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
-    }
-    h1 { margin: 0 0 16px; font-size: 24px; line-height: 1.4; }
-    .content { line-height: 1.8; white-space: pre-wrap; color: #374151; margin: 0; }
+@import url('https://fonts.googleapis.com/css2?family=Great+Vibes&family=Lora:wght@400;500;600;700&display=swap');
 
-    .actions { display: flex; gap: 12px; margin-top: 24px; }
+.reader-page {
+  --cn: 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+  min-height: 100vh; padding: 40px 20px 70px; box-sizing: border-box;
+  background: linear-gradient(180deg, #e8f2e9 0%, #f3f8f1 45%, #fbfdf8 100%);
+  font-family: 'Lora', Georgia, serif;
+}
+article {
+  max-width: 820px; margin: 0 auto; background: #fff;
+  border: 1px solid #d8e8d5; border-top: 6px solid #c9a227;
+  border-radius: 18px; padding: 36px 48px 44px;
+  box-shadow: 0 16px 40px rgba(27, 67, 50, .12);
+}
 
-    .btn {
-      display: inline-block;
-      padding: 8px 18px;
-      font-size: 14px;
-      font-family: inherit;
-      line-height: 1.5;
-      border: none;
-      border-radius: 8px;
-      cursor: pointer;
-      text-decoration: none;
-      transition: background 0.15s;
-    }
-    .btn-primary { color: #fff; background: #2563eb; }
-    .btn-primary:hover { background: #1d4ed8; }
-    .btn-danger { color: #fff; background: #dc2626; }
-    .btn-danger:hover { background: #b91c1c; }
-    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.article-head { text-align: center; margin-bottom: 28px; }
+h1 {
+  margin: 0 0 14px; font-family: 'Great Vibes', cursive;
+  font-size: clamp(40px, 6vw, 62px); font-weight: 400; line-height: 1.25;
+  background: linear-gradient(120deg, #a67c00, #f3d373 45%, #b8860b);
+  -webkit-background-clip: text; background-clip: text; color: transparent;
+}
+.title-star { color: #c9a227; font-size: .8em; vertical-align: .08em; margin: 0 .14em; }
+.golden-rule {
+  width: 120px; height: 5px; margin: 0 auto; border-radius: 99px;
+  background: linear-gradient(90deg, #c9a227, #f3d373, #c9a227);
+}
 
-    .back-link {
-      display: inline-block;
-      margin-bottom: 12px;
-      color: #2563eb;
-      text-decoration: none;
-    }
-    .back-link:hover { text-decoration: underline; }
+/* 字号条：一行锁定 */
+.reader-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-bottom: 22px; }
+.reader-label { font-family: var(--cn); font-size: 13px; color: #6b7f6e; }
+.font-control { display: flex; align-items: center; gap: 8px; white-space: nowrap; }
+.font-btn {
+  width: 36px; height: 36px; display: inline-flex; align-items: center; justify-content: center;
+  white-space: nowrap; line-height: 1;
+  border: 1px solid #b9d3bb; background: #eef5ee; color: #1b4332;
+  border-radius: 999px; cursor: pointer; font-family: 'Lora', serif; font-size: 15px; font-weight: 700;
+  transition: background .15s, transform .15s;
+}
+.font-btn:hover { background: #d8ead9; transform: translateY(-2px); }
+.font-size { min-width: 48px; text-align: center; font-family: var(--cn); font-size: 13px; color: #2d6a4f; }
 
-    /* ★ W12 新增:AI 建议面板样式 */
-    .ai-panel { margin-top: 16px; background: #f9fafb; border: 1px dashed #d1d5db;
-                border-radius: 12px; padding: 14px 18px; }
-    .ai-head { display: flex; justify-content: space-between; align-items: center; }
-    .ai-head h3 { margin: 0; font-size: 15px; color: #374151; }
-    .msg-error { color: #dc2626; font-size: 14px; margin: 10px 0 0; }
-    .ai-loading { color: #6b7280; font-size: 14px; margin: 10px 0 0; }
-    .ai-suggestion { margin-top: 10px; }
-    .ai-tag { display: inline-block; font-size: 12px; padding: 3px 10px; border-radius: 999px;
-              background: #fef3c7; color: #92400e; }
-    .ai-text { margin: 8px 0 0; line-height: 1.7; white-space: pre-wrap; color: #374151; }
+/* 正文：中文用宋体兜底，大字更耐看 */
+.content {
+  color: #26362b; line-height: 1.95; white-space: pre-wrap; margin: 0;
+  font-family: 'Lora', 'Noto Serif SC', 'Songti SC', Georgia, serif;
+  letter-spacing: .3px; text-rendering: optimizeLegibility;
+  transition: font-size .18s ease;
+}
 
-    /* ★ W13 追加:按钮组 + 流式四态 + 三色标签 */
-    .ai-btns { display: flex; gap: 8px; }
-    .btn-ghost { color: #374151; background: transparent; border: 1px solid #d1d5db; }
-    .btn-ghost:hover { background: #f3f4f6; }
-    .btn-sm { padding: 5px 12px; font-size: 13px; margin-top: 8px; }
-    .ai-stream { margin-top: 10px; }
-    .tag-green { background: #dcfce7; color: #166534; }
-    .tag-red   { background: #fee2e2; color: #991b1b; }
-    .cursor { display: inline-block; color: #2563eb; animation: blink 1s steps(1) infinite; }
-    @keyframes blink { 50% { opacity: 0; } }
+.actions { display: flex; gap: 12px; margin-top: 32px; }
+.btn {
+  display: inline-block; padding: 9px 22px; font-size: 14px; line-height: 1.5;
+  border-radius: 999px; cursor: pointer; text-decoration: none;
+  font-family: 'Lora', var(--cn), serif; transition: transform .15s, box-shadow .15s;
+}
+.btn:hover { transform: translateY(-2px); }
+/* 主按钮：和标题同一个淡金 */
+.btn-primary {
+  color: #2b1f00; font-weight: 700;
+  background: linear-gradient(120deg, #a67c00, #f3d373 45%, #b8860b);
+  border: 1px solid #b8860b;
+  box-shadow: 0 4px 12px rgba(166,124,0,.3), inset 0 1px 0 rgba(255,255,255,.5);
+}
+.btn-primary:hover { background: linear-gradient(120deg, #b8900a, #f8df95 45%, #c9970f); }
+
+.btn-danger {
+  color: #6b2d2d; font-weight: 700;
+  background: none;
+  border: none;
+}
+.btn-danger:hover { background: linear-gradient(120deg, #eecccc, #f8e2e2 45%, #dcafab); }
+
+/* AI 面板 */
+.ai-panel { margin-top: 36px; padding: 22px 24px; background: #f4f9f2; border: 1px dashed #a8c9a6; border-radius: 14px; }
+.ai-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
+.ai-head h3 { margin: 0; font-family: var(--cn); font-size: 16px; color: #1b4332; }
+.ai-btns { display: flex; gap: 8px; flex-wrap: wrap; }
+.msg-error { color: #b91c1c; font-family: var(--cn); font-size: 14px; margin: 10px 0 0; }
+.ai-loading { color: #6b7f6e; font-family: var(--cn); font-size: 14px; margin: 10px 0 0; }
+.ai-suggestion, .ai-stream { margin-top: 12px; }
+.ai-tag { display: inline-block; font-family: var(--cn); font-size: 12px; padding: 4px 12px; border-radius: 999px; background: #fef3c7; color: #92400e; }
+.tag-green { background: #dcfce7; color: #166534; }
+.tag-red { background: #fee2e2; color: #991b1b; }
+.ai-text { margin: 10px 0 0; line-height: 1.75; white-space: pre-wrap; color: #2f3d33; font-family: 'Lora', var(--cn), serif; }
+.cursor { display: inline-block; color: #2d6a4f; animation: blink 1s steps(1) infinite; }
+@keyframes blink { 50% { opacity: 0; } }
+
 </style>
